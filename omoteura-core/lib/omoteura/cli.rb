@@ -20,6 +20,7 @@ module Omoteura
         links     Print the places in one code file a shape can link to, as JSON
         draft     Draft a diagram from code, as a starting point to draw on
         save      Save a drawing an editor changed, read as JSON from stdin
+        mcp       Answer an AI assistant's questions about diagrams and links, over MCP on stdin and stdout
         version   Print the version
 
       Run "omoteura <command> --help" for a command's options.
@@ -43,6 +44,7 @@ module Omoteura
           code_path = config.relative(file)
           {version: Inspector::FORMAT_VERSION, code_path: code_path, candidates: LinkCandidates.new(config).for(code_path).map(&:to_h)}
         end
+      when "mcp" then mcp(args)
       when "draft" then draft(args)
       when "save" then save(args)
       when "version", "--version", "-v"
@@ -77,7 +79,7 @@ module Omoteura
 
       report = Checker.new(Config.load(options[:root])).run
       if options[:format] == "json"
-        @out.puts JSON.generate(check_json(report))
+        @out.puts JSON.generate(report.to_data)
       else
         report.problems.each { |problem| @out.puts format_problem(problem, options[:format]) }
         @out.puts summary(report)
@@ -112,6 +114,31 @@ module Omoteura
       @out.puts JSON.generate(yield(config, results, file))
       0
     rescue OptionParser::ParseError, Config::Invalid, TestResults::Invalid => e
+      @err.puts "omoteura: #{e.message}"
+      2
+    end
+
+    def mcp(args)
+      options = {root: Dir.pwd, results: TestResults::DEFAULT_PATH}
+      parser = OptionParser.new do |o|
+        o.banner = "Usage: omoteura mcp [options]"
+        o.separator ""
+        o.separator "Runs a read-only Model Context Protocol server on stdin and stdout."
+        o.separator ""
+        o.on("--root DIR", "Project root (default: the current directory)") { |dir| options[:root] = dir }
+        o.on("--results PATH", "Test results, relative to the root (default: #{TestResults::DEFAULT_PATH})") { |path| options[:results] = path }
+        o.on("-h", "--help", "Show this help") do
+          @out.puts o
+          return 0
+        end
+      end
+      parser.parse!(args)
+      raise OptionParser::NeedlessArgument, args.join(" ") unless args.empty?
+
+      config = Config.load(options[:root])
+      MCPServer.new(config, results_path: options[:results], input: @input, out: @out, err: @err).run
+      0
+    rescue OptionParser::ParseError, Config::Invalid => e
       @err.puts "omoteura: #{e.message}"
       2
     end
@@ -232,16 +259,6 @@ module Omoteura
       else
         "#{problem.file}: #{message}"
       end
-    end
-
-    def check_json(report)
-      {
-        version: Inspector::FORMAT_VERSION,
-        ok: report.ok?,
-        diagram_count: report.diagram_count,
-        link_count: report.link_count,
-        problems: report.problems.map(&:to_h)
-      }
     end
 
     def summary(report)

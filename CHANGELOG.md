@@ -10,6 +10,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `omoteura check --format json` prints the problems, and the number of
   diagrams and links checked, as one line of JSON for scripts and tools.
+- `omoteura mcp`, a read-only Model Context Protocol server for AI
+  assistants such as Claude Code. Its tools `check`, `inspect`, `diagram`,
+  `links` and `coverage` return what the commands of the same names print;
+  none of them writes a file.
 
 ## 0.2.0 - 2026-10-23
 
