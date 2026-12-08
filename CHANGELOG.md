@@ -6,6 +6,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-09
+
+Safer answers from `omoteura mcp`.
+
 ### Changed
 
 - `omoteura mcp` answers an unexpected error with a plain message and
