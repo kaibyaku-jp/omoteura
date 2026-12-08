@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-09
+
 ### Fixed
 
 - An edit made just as the diagram view loaded the file again, after code,
