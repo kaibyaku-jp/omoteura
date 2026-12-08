@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-09
+
+### Changed
+
+- Updated dependencies, among them DOMPurify 3.5.1. Nothing else changed;
+  the version follows the gems'.
+
 ## 0.2.0 - 2026-10-23
 
 ### Changed
