@@ -20,7 +20,8 @@ export interface Scene {
 
 /** Host to webview. */
 export type HostMessage =
-  | { type: "load"; revision: number; scene: Scene }
+  /** discardEdits: replace the drawing even if the user has edited it, as reverting does. */
+  | { type: "load"; revision: number; scene: Scene; discardEdits: boolean }
   | { type: "error"; message: string }
   /** Asks for the drawing as Excalidraw saves it. */
   | { type: "serialize"; requestId: number }
@@ -34,7 +35,11 @@ export type HostMessage =
 /** Webview to host. */
 export type WebviewMessage =
   | { type: "ready" }
-  | { type: "rendered"; revision: number; elementCount: number }
+  /**
+   * The webview holds this revision. kept: it left the revision's scene out
+   * to keep edits made while it was on its way, and still shows the last one.
+   */
+  | { type: "rendered"; revision: number; elementCount: number; kept: boolean }
   /** The user changed the drawing since it was loaded or saved. */
   | { type: "changed" }
   /** signature identifies this state of the drawing, to tell later changes from it. */

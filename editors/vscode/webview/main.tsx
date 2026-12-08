@@ -11,6 +11,7 @@ import type { BinaryFileData, ExcalidrawImperativeAPI, ExcalidrawProps } from "@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { HostMessage, Scene, WebviewMessage } from "../src/messages.ts";
+import { hasUnsavedEdits } from "./edits.ts";
 
 // Shows and edits one drawing. The host sends the scene, with linked shapes
 // already restyled by status, saves what this hands back, and opens the
@@ -79,7 +80,7 @@ function reportChange(api: ExcalidrawImperativeAPI): void {
   if (current === changes.clean) {
     return;
   }
-  if (!changes.userActed) {
+  if (!hasUnsavedEdits(changes, current)) {
     changes.clean = current;
     return;
   }
@@ -118,7 +119,7 @@ function selectedShapes(api: ExcalidrawImperativeAPI): { id: string; link: strin
 
 function App() {
   const [api, setApi] = useState<ExcalidrawImperativeAPI>();
-  const [loaded, setLoaded] = useState<{ revision: number; scene: Scene }>();
+  const [loaded, setLoaded] = useState<{ revision: number; scene: Scene; discardEdits: boolean }>();
   const [error, setError] = useState<string>();
   const apiRef = useRef<ExcalidrawImperativeAPI>(undefined);
   // Excalidraw sets up its empty scene after handing out its API, and would
@@ -136,7 +137,7 @@ function App() {
       switch (message.type) {
         case "load":
           setError(undefined);
-          setLoaded({ revision: message.revision, scene: message.scene });
+          setLoaded({ revision: message.revision, scene: message.scene, discardEdits: message.discardEdits });
           break;
         case "error":
           setError(message.message);
@@ -195,7 +196,16 @@ function App() {
     if (!api || !loaded || !initialized) {
       return;
     }
-    const { revision, scene } = loaded;
+    const { revision, scene, discardEdits } = loaded;
+    // The host loads the file again when code, diagrams or test results
+    // change, unless it knows of unsaved edits. One that reaches the user's
+    // edits before the host hears of them must not undo them: keep them,
+    // and make sure the host knows they are there. Reverting discards them.
+    if (!discardEdits && hasUnsavedEdits(changes, signature(api))) {
+      reportChange(api);
+      vscode.postMessage({ type: "rendered", revision, elementCount: api.getSceneElements().length, kept: true });
+      return;
+    }
     const appState = Object.fromEntries(
       SAVED_APP_STATE.filter((key) => key in scene.appState).map((key) => [key, scene.appState[key]]),
     );
@@ -211,7 +221,7 @@ function App() {
     if (revision === 1) {
       api.scrollToContent(undefined, { fitToViewport: true });
     }
-    vscode.postMessage({ type: "rendered", revision, elementCount: api.getSceneElements().length });
+    vscode.postMessage({ type: "rendered", revision, elementCount: api.getSceneElements().length, kept: false });
   }, [api, loaded, initialized]);
 
   return (

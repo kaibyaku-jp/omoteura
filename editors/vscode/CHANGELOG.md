@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fixed
+
+- An edit made just as the diagram view loaded the file again, after code,
+  diagrams or test results changed, could be undone and then saved without
+  it. The view now keeps the edit; reverting still discards it.
+
 ## 0.3.0 - 2026-12-09
 
 ### Changed

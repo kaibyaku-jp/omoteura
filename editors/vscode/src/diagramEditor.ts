@@ -47,6 +47,8 @@ interface View extends DiagramViewState {
   loads: number;
   /** The scene last loaded, as read and as shown with outlines, to take the outlines out on saving. */
   shown: { original: Scene; decorated: Scene } | undefined;
+  /** What a load replaced, put back if the webview keeps edits over it. */
+  replaced: { revision: number; shown: View["shown"]; digest: string | null } | undefined;
 }
 
 const ANSWER_TIMEOUT_MS = 10_000;
@@ -105,6 +107,7 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
       failures: [],
       dirty: false,
       shown: undefined,
+      replaced: undefined,
       disposed: false,
       loads: 0,
     };
@@ -129,7 +132,7 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
     document.restored = undefined;
     if (view) {
       view.dirty = false;
-      await this.#load(view);
+      await this.#load(view, { discardEdits: true });
     }
   }
 
@@ -260,6 +263,15 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
         break;
       case "rendered":
         if (message.revision === view.revision) {
+          // The user edited the drawing while this load was on its way, and
+          // the webview kept the edits: saving them must take the outlines
+          // out of the scene they were made on, and still notice if the
+          // file changed on disk since.
+          if (message.kept && view.replaced?.revision === message.revision) {
+            view.shown = view.replaced.shown;
+            view.document.digest = view.replaced.digest;
+          }
+          view.replaced = undefined;
           view.renderedElements = message.elementCount;
           this.#rendered.fire(view.document.uri);
         }
@@ -285,7 +297,7 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
     }
   }
 
-  async #load(view: View): Promise<void> {
+  async #load(view: View, { discardEdits = false }: { discardEdits?: boolean } = {}): Promise<void> {
     const { document } = view;
     const folder = vscode.workspace.getWorkspaceFolder(document.uri);
     if (!folder) {
@@ -309,6 +321,7 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
       }
       const restored = document.restored;
       document.restored = undefined;
+      view.replaced = { revision: view.revision + 1, shown: view.shown, digest: document.digest };
       document.digest = restored ? restored.digest : report.digest;
       view.dirty = restored !== undefined;
       const original = restored?.scene ?? report.scene;
@@ -316,7 +329,7 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
       view.shown = { original, decorated };
       view.revision += 1;
       view.renderedElements = undefined;
-      this.#post(view, { type: "load", revision: view.revision, scene: decorated });
+      this.#post(view, { type: "load", revision: view.revision, scene: decorated, discardEdits });
     } catch (error) {
       if (load !== view.loads) {
         return;
