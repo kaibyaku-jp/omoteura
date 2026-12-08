@@ -11,6 +11,8 @@ module Omoteura
   # Settings and test results are read again for every call, since both
   # change while the assistant works.
   class MCPServer
+    # The revisions that start with an initialize handshake. Clients of
+    # 2026-07-28 and later fall back to it when server/discover fails.
     PROTOCOL_VERSIONS = %w[2025-11-25 2025-06-18 2025-03-26 2024-11-05].freeze
 
     PARSE_ERROR = -32700

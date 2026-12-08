@@ -169,6 +169,18 @@ RSpec.describe Omoteura::MCPServer do
     expect(method["error"]).to include("code" => -32601)
   end
 
+  # Clients of protocol 2026-07-28 and later probe with server/discover and
+  # fall back to initialize when it fails with an ordinary JSON-RPC error.
+  it "answers server/discover with method not found, so newer clients fall back to initialize" do
+    discover, initialize = session(
+      {jsonrpc: "2.0", id: 1, method: "server/discover", params: {_meta: {"io.modelcontextprotocol/protocolVersion" => "2026-07-28"}}},
+      {jsonrpc: "2.0", id: 2, method: "initialize", params: {protocolVersion: "2025-11-25"}}
+    )
+
+    expect(discover["error"]).to include("code" => -32601)
+    expect(initialize.dig("result", "protocolVersion")).to eq("2025-11-25")
+  end
+
   it "answers a line that is not JSON with a parse error and keeps going" do
     responses = session("{not json", {jsonrpc: "2.0", id: 2, method: "ping"})
 
