@@ -47,6 +47,8 @@ interface View extends DiagramViewState {
   loads: number;
   /** The scene last loaded, as read and as shown with outlines, to take the outlines out on saving. */
   shown: { original: Scene; decorated: Scene } | undefined;
+  /** Set by reverting until a load is sent: the next one replaces the drawing even if the user edited it. */
+  discardEdits: boolean;
   /** What a load replaced, put back if the webview keeps edits over it. */
   replaced: { revision: number; shown: View["shown"]; digest: string | null } | undefined;
 }
@@ -108,6 +110,7 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
       dirty: false,
       shown: undefined,
       replaced: undefined,
+      discardEdits: false,
       disposed: false,
       loads: 0,
     };
@@ -132,7 +135,10 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
     document.restored = undefined;
     if (view) {
       view.dirty = false;
-      await this.#load(view, { discardEdits: true });
+      // Kept until a load is sent, since a reload for a changed file can
+      // overtake this one.
+      view.discardEdits = true;
+      await this.#load(view);
     }
   }
 
@@ -297,7 +303,7 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
     }
   }
 
-  async #load(view: View, { discardEdits = false }: { discardEdits?: boolean } = {}): Promise<void> {
+  async #load(view: View): Promise<void> {
     const { document } = view;
     const folder = vscode.workspace.getWorkspaceFolder(document.uri);
     if (!folder) {
@@ -329,6 +335,8 @@ export class DiagramEditorProvider implements vscode.CustomEditorProvider<Diagra
       view.shown = { original, decorated };
       view.revision += 1;
       view.renderedElements = undefined;
+      const { discardEdits } = view;
+      view.discardEdits = false;
       this.#post(view, { type: "load", revision: view.revision, scene: decorated, discardEdits });
     } catch (error) {
       if (load !== view.loads) {
