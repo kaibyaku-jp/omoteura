@@ -6,6 +6,11 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Added
+
+- `omoteura check --format json` prints the problems, and the number of
+  diagrams and links checked, as one line of JSON for scripts and tools.
+
 ## 0.2.0 - 2026-10-23
 
 Minitest support.

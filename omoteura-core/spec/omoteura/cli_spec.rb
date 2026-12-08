@@ -72,6 +72,37 @@ RSpec.describe Omoteura::CLI do
       )
     end
 
+    it "prints one line of JSON with --format json" do
+      write("ura/app/models/user.excalidraw", drawing_with_link("omoteura:#full_name"))
+
+      status, out, err = run_cli("check", "--root", root, "--format", "json")
+
+      expect([status, err]).to eq([1, ""])
+      expect(out.lines.size).to eq(1)
+      expect(JSON.parse(out)).to eq(
+        "version" => 1,
+        "ok" => false,
+        "diagram_count" => 1,
+        "link_count" => 1,
+        "problems" => [
+          {
+            "file" => "ura/app/models/user.excalidraw",
+            "message" => "omoteura:#full_name matches nothing in app/models/user.rb",
+            "shape" => "名前, 表示"
+          }
+        ]
+      )
+    end
+
+    it "prints JSON with no problems and exits 0" do
+      write("ura/app/models/user.excalidraw", drawing_with_link("omoteura:#display_name"))
+
+      status, out, _err = run_cli("check", "--root", root, "--format", "json")
+
+      expect(status).to eq(0)
+      expect(JSON.parse(out)).to include("ok" => true, "problems" => [])
+    end
+
     it "exits 2 for invalid settings" do
       write(".omoteura.yml", "diagrams_dir: /abs\n")
 

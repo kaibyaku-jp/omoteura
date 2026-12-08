@@ -67,7 +67,7 @@ module Omoteura
       parser = OptionParser.new do |o|
         o.banner = "Usage: omoteura check [options]"
         o.on("--root DIR", "Project root (default: the current directory)") { |dir| options[:root] = dir }
-        o.on("--format FORMAT", %w[text github], "text, or github for GitHub Actions annotations (default: text)") { |f| options[:format] = f }
+        o.on("--format FORMAT", %w[text github json], "text, github for GitHub Actions annotations, or json for one line of JSON (default: text)") { |f| options[:format] = f }
         o.on("-h", "--help", "Show this help") do
           @out.puts o
           return 0
@@ -76,8 +76,12 @@ module Omoteura
       parser.parse!(args)
 
       report = Checker.new(Config.load(options[:root])).run
-      report.problems.each { |problem| @out.puts format_problem(problem, options[:format]) }
-      @out.puts summary(report)
+      if options[:format] == "json"
+        @out.puts JSON.generate(check_json(report))
+      else
+        report.problems.each { |problem| @out.puts format_problem(problem, options[:format]) }
+        @out.puts summary(report)
+      end
       report.ok? ? 0 : 1
     rescue OptionParser::ParseError, Config::Invalid => e
       @err.puts "omoteura: #{e.message}"
@@ -228,6 +232,16 @@ module Omoteura
       else
         "#{problem.file}: #{message}"
       end
+    end
+
+    def check_json(report)
+      {
+        version: Inspector::FORMAT_VERSION,
+        ok: report.ok?,
+        diagram_count: report.diagram_count,
+        link_count: report.link_count,
+        problems: report.problems.map(&:to_h)
+      }
     end
 
     def summary(report)
