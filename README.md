@@ -185,7 +185,8 @@ Checked 12 diagrams and 48 links: 1 problem.
 
 It reports broken links, missing or unreadable diagrams and diagrams no code
 file is attached to, and exits with status 1 when there are any. In GitHub
-Actions, add `--format github` to see the problems as annotations.
+Actions, add `--format github` to see the problems as annotations; for
+scripts and tools, `--format json` prints them as one line of JSON.
 
 
 ## Recording Test Results
