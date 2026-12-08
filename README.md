@@ -234,6 +234,22 @@ opened is never overwritten. A coverage panel lists which declarations and
 public methods of the open file its tests cover.
 
 
+## With an AI Assistant
+
+`omoteura mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io)
+server, so an assistant such as Claude Code can ask what `check`, `inspect`,
+`diagram`, `links` and `coverage` would tell you. Add it from your project's
+root:
+
+```sh
+% claude mcp add omoteura -- bundle exec omoteura mcp
+```
+
+Every tool only reads. The assistant can find a broken link and the method it
+was probably meant for, but it cannot change a diagram or draw one: that is
+still yours to do.
+
+
 ## Commands
 
 | command | does |
@@ -245,6 +261,7 @@ public methods of the open file its tests cover.
 | `omoteura links FILE` | Print the places in one code file a shape can link to, with their links, as JSON, for editors |
 | `omoteura coverage FILE` | Print which declarations and public methods of one file its tests cover, as JSON, for editors |
 | `omoteura save FILE` | Save a drawing an editor changed, read as JSON from stdin, in the file's format |
+| `omoteura mcp` | Answer an AI assistant's questions about diagrams and links, over MCP on stdin and stdout |
 | `omoteura version` | Print the version |
 
 Run `omoteura <command> --help` for options.

@@ -13,6 +13,11 @@ module Omoteura
       def ok?
         problems.empty?
       end
+
+      # What check --format json prints and the MCP check tool returns.
+      def to_data
+        {version: Inspector::FORMAT_VERSION, ok: ok?, diagram_count: diagram_count, link_count: link_count, problems: problems.map(&:to_h)}
+      end
     end
 
     attr_reader :config
