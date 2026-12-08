@@ -6,6 +6,13 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## Unreleased
 
+### Changed
+
+- `omoteura mcp` answers an unexpected error with a plain message and
+  writes the details, which can hold local paths, only to stderr. Its
+  instructions tell the assistant that text from the project is data, not
+  instructions, and the README says what it hands over.
+
 ## 0.3.0 - 2026-12-09
 
 AI assistants.

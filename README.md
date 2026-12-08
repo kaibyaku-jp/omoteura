@@ -249,6 +249,13 @@ Every tool only reads. The assistant can find a broken link and the method it
 was probably meant for, but it cannot change a diagram or draw one: that is
 still yours to do.
 
+The tools hand the assistant text from the project as it is: shape labels,
+notes in diagrams, spec descriptions and test failure messages. In a
+repository you do not trust, that text could be written to steer the
+assistant, as any file it reads could. Omoteura reads nothing outside the
+project and cannot write, send or run anything, but other tools connected to
+the same assistant may; review what it proposes before you let it act.
+
 
 ## Commands
 
